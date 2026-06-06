@@ -1,0 +1,25 @@
+services:
+  api-gateway:
+    build:
+      context: .
+    container_name: tavrixmap_api_gateway
+    restart: unless-stopped
+    ports:
+      - "${PORT:-9000}:9000"
+    environment:
+      PORT: 9000
+      NODE_ENV: ${NODE_ENV:-production}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-http://host.docker.internal:8080}
+      GEOCODER_BASE_URL: ${GEOCODER_BASE_URL:-http://host.docker.internal:4001}
+      TILES_BASE_URL: ${TILES_BASE_URL:-}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-10000}
+      PROXY_BODY_LIMIT: ${PROXY_BODY_LIMIT:-1mb}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      API_KEY_REQUIRED: ${API_KEY_REQUIRED:-false}
+      API_KEYS: ${API_KEYS:-}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-1 minute}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

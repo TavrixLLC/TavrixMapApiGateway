@@ -1,0 +1,184 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TavrixMap API Gateway",
+    "version": "1.0.0",
+    "description": "Public TavrixMap API Gateway. This service proxies and orchestrates public Routing, Geocoder, and Tiles APIs. It does not build Valhalla graphs, read PostGIS, query Elasticsearch directly, generate PMTiles, read OSM PBF, or expose upstream internal endpoints. Geocoder routable_point values are [lon, lat]; navigation helpers convert them to routing locations as { lat: routable_point[1], lon: routable_point[0] }."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:9000",
+      "description": "Local API Gateway"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    },
+    {}
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Liveness",
+        "responses": {
+          "200": {
+            "description": "Gateway is live",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Readiness",
+        "responses": {
+          "200": {
+            "description": "Dependency readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/routing/{path}": {
+      "get": {
+        "tags": ["Routing"],
+        "summary": "Routing public passthrough",
+        "description": "Passes public routing requests to TavrixMapRouting. Internal routing endpoints such as health, builds, reload, internal OpenAPI, and metrics are blocked.",
+        "parameters": [
+          { "name": "path", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/RequestId" }
+        ],
+        "responses": {
+          "200": { "description": "Upstream routing response" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "tags": ["Routing"],
+        "summary": "Routing public passthrough",
+        "description": "Passes public routing POST requests to TavrixMapRouting and preserves normalized upstream errors.",
+        "parameters": [
+          { "name": "path", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/RequestId" }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "additionalProperties": true }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Upstream routing response" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/geocoding/search": { "get": { "tags": ["Geocoding"], "summary": "Search", "description": "Proxy to Geocoder /v1/search. Geocoder reads Elasticsearch only at request time.", "responses": { "200": { "description": "Geocoder FeatureCollection" }, "503": { "$ref": "#/components/responses/Error" } } } },
+    "/api/geocoding/autocomplete": { "get": { "tags": ["Geocoding"], "summary": "Autocomplete", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/suggest": { "get": { "tags": ["Geocoding"], "summary": "Suggest", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/reverse": { "get": { "tags": ["Geocoding"], "summary": "Reverse geocode", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/place": { "get": { "tags": ["Geocoding"], "summary": "Place lookup", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/structured": { "get": { "tags": ["Geocoding"], "summary": "Structured geocoding", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/nearby": { "get": { "tags": ["Geocoding"], "summary": "Nearby search", "responses": { "200": { "description": "Geocoder FeatureCollection" } } } },
+    "/api/geocoding/categories": { "get": { "tags": ["Geocoding"], "summary": "Categories", "responses": { "200": { "description": "Category list" } } } },
+    "/api/geocoding/batch/search": { "post": { "tags": ["Geocoding"], "summary": "Batch search", "responses": { "200": { "description": "Batch geocoder response" } } } },
+    "/api/geocoding/batch/reverse": { "post": { "tags": ["Geocoding"], "summary": "Batch reverse", "responses": { "200": { "description": "Batch geocoder response" } } } },
+    "/api/tiles/{z}/{x}/{y}.pbf": { "get": { "tags": ["Tiles"], "summary": "Vector tile passthrough", "responses": { "200": { "description": "Tile payload" }, "503": { "$ref": "#/components/responses/Error" } } } },
+    "/api/styles/{style}.json": { "get": { "tags": ["Tiles"], "summary": "Style passthrough", "responses": { "200": { "description": "Style JSON" }, "503": { "$ref": "#/components/responses/Error" } } } },
+    "/api/sprites/{path}": { "get": { "tags": ["Tiles"], "summary": "Sprite passthrough", "responses": { "200": { "description": "Sprite payload" }, "503": { "$ref": "#/components/responses/Error" } } } },
+    "/api/fonts/{path}": { "get": { "tags": ["Tiles"], "summary": "Font passthrough", "responses": { "200": { "description": "Font payload" }, "503": { "$ref": "#/components/responses/Error" } } } },
+    "/api/navigation/route-to-search-result": {
+      "post": {
+        "tags": ["Navigation"],
+        "summary": "Route to first geocoder result with routable_point",
+        "description": "Calls Geocoder search, selects the first feature with properties.routable_point [lon, lat], converts it to routing {lat, lon}, and calls Routing route. It does not use center fallback by default.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NavigationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Selected feature and route" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    },
+    "parameters": {
+      "RequestId": {
+        "name": "x-request-id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string" },
+        "description": "Optional client request id. Gateway generates one when missing and returns it in the response header."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Gateway normalized error",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "RateLimited": {
+        "description": "Rate limit exceeded",
+        "headers": {
+          "Retry-After": { "schema": { "type": "integer" } },
+          "X-RateLimit-Limit": { "schema": { "type": "integer" } },
+          "X-RateLimit-Remaining": { "schema": { "type": "integer" } }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RateLimitResponse" } } }
+      }
+    },
+    "schemas": {
+      "LiveResponse": { "type": "object", "required": ["status", "service"], "properties": { "status": { "type": "string", "enum": ["ok"] }, "service": { "type": "string", "enum": ["tavrixmap-api-gateway"] } } },
+      "ReadyResponse": { "type": "object", "required": ["status", "checks"], "properties": { "status": { "type": "string", "enum": ["ok", "degraded"] }, "checks": { "type": "object", "additionalProperties": true } } },
+      "NavigationRequest": { "type": "object", "required": ["from", "query"], "properties": { "from": { "$ref": "#/components/schemas/LatLon" }, "query": { "type": "string" }, "focus": { "$ref": "#/components/schemas/LatLon" }, "lang": { "type": "string" }, "boundary_country": { "type": "string" }, "costing": { "type": "string", "default": "auto" }, "engine": { "type": "string", "default": "auto" } } },
+      "LatLon": { "type": "object", "required": ["lat", "lon"], "properties": { "lat": { "type": "number", "minimum": -90, "maximum": 90 }, "lon": { "type": "number", "minimum": -180, "maximum": 180 } } },
+      "ErrorResponse": { "type": "object", "required": ["error"], "properties": { "error": { "$ref": "#/components/schemas/ErrorObject" } } },
+      "RateLimitResponse": { "allOf": [ { "$ref": "#/components/schemas/ErrorResponse" } ] },
+      "ErrorObject": { "type": "object", "required": ["code", "message", "request_id", "details", "retryable", "docs_url"], "properties": { "code": { "type": "string", "enum": ["not_found", "invalid_json", "validation_error", "unauthorized", "rate_limited", "upstream_unavailable", "upstream_timeout", "upstream_error", "gateway_error", "geocoder_unavailable", "routing_unavailable", "tiles_unavailable", "no_routable_point"] }, "message": { "type": "string" }, "request_id": { "type": "string" }, "details": { "type": "object", "additionalProperties": true }, "retryable": { "type": "boolean" }, "docs_url": { "type": "string", "nullable": true } } }
+    }
+  },
+  "x-tavrix": {
+    "role": "proxy_orchestration_layer",
+    "routing_passthrough": "Public routing requests are forwarded to TavrixMapRouting. Internal routing endpoints are blocked.",
+    "geocoder_passthrough": "Public geocoder requests are forwarded to TavrixMapGeocoder. Internal/debug/worker endpoints are blocked.",
+    "routable_point_conversion": "routable_point [lon, lat] -> routing location { lat: routable_point[1], lon: routable_point[0] }"
+  }
+}

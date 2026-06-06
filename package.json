@@ -1,0 +1,23 @@
+{
+  "name": "tavrixmap-api-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Public TavrixMap API Gateway for routing, geocoding, tiles, and navigation orchestration",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "test:live-smoke": "node scripts/live-smoke.js",
+    "openapi:validate": "node -e \"const fs=require('fs'); const s=JSON.parse(fs.readFileSync('openapi.public.json','utf8')); if(s.openapi!=='3.0.3') throw new Error('OpenAPI must be 3.0.3'); console.log('openapi.public.json valid')\""
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.1",
+    "fastify": "^5.8.5",
+    "pino": "^9.4.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

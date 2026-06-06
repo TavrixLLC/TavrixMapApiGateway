@@ -1,0 +1,5 @@
+node_modules/
+reports/gateway-live-smoke-latest.json
+reports/gateway-live-smoke-latest.md
+.env
+.DS_Store
